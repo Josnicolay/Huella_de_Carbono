@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Huella de Carbono</title>
+<style>
+  body{font-family:Verdana,sans-serif;background:#000;color:#d9ffe4;max-width:520px;margin:0 auto;padding:16px;line-height:1.5}
+  h1{color:#22e06b;font-family:Georgia,serif;margin-bottom:4px}
+  fieldset{background:#0c1a10;border:0;border-left:6px solid #22e06b;margin:0 0 14px;padding:12px}
+  legend{color:#22e06b;font-weight:bold;float:left;width:100%;margin-bottom:8px}
+  label{display:block;clear:both;margin-top:8px}
+  input,select{width:100%;box-sizing:border-box;padding:8px;font-size:1rem;background:#000;color:#d9ffe4;border:1px solid #22e06b}
+  button{background:#22e06b;color:#000;border:0;padding:12px;width:100%;font-size:1rem;cursor:pointer}
+  #resultado{background:#0c1a10;border:2px solid #22e06b;padding:16px;margin-top:14px}
+  #total{font-size:2rem;font-family:Georgia,serif}
+</style>
+</head>
+<body>
+<h1>Mi Huella de Carbono</h1>
+<p>Ingresa tus datos y calcula tus emisiones aproximadas por año.</p>
+
+<form id="formulario">
+  <fieldset>
+    <legend>Hogar</legend>
+    <label>Consumo de luz al mes (kWh)<input type="number" id="luz" min="0" step="any" value="0"></label>
+    <label>Personas en casa<input type="number" id="personas" min="1" step="1" value="1" required></label>
+    <label>Cilindros de gas al año<input type="number" id="gas" min="0" step="any" value="0"></label>
+    <label>Kilos por cilindro<input type="number" id="kilos" min="0" step="any" value="15"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Transporte</legend>
+    <label>Medio principal
+      <select id="medio">
+        <option value="0">Caminar o bicicleta</option>
+        <option value="0.10385">Bus</option>
+        <option value="0.16725">Auto</option>
+        <option value="0.11367">Moto</option>
+      </select>
+    </label>
+    <label>Kilómetros por semana<input type="number" id="km" min="0" step="any" value="0"></label>
+    <label>Ocupantes (solo auto)<input type="number" id="ocupantes" min="1" step="1" value="1" required></label>
+  </fieldset>
+  <button type="submit">Calcular mi huella</button>
+</form>
+
+<div id="resultado" hidden aria-live="polite">
+  <div id="total"></div>
+  <div id="detalle"></div>
+  <p id="consejo"></p>
+</div>
+
+<p><small>Estimación académica. Factores: electricidad 0,15902 kg CO₂e/kWh (Ember/OWID 2025, Ecuador); gas GLP 2,939361 kg/kg, auto 0,16725, moto 0,11367 y bus 0,10385 kg/km (DESNZ 2025, Reino Unido).</small></p>
+
+<script>
+  function leer(id) {
+    return Number(document.getElementById(id).value);
+  }
+
+  function redondear(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  document.getElementById("formulario").addEventListener("submit", function (evento) {
+    evento.preventDefault();
+
+    let personas = leer("personas");
+    let electricidad = leer("luz") * 12 * 0.15902 / personas;
+    let gas = leer("gas") * leer("kilos") * 2.939361 / personas;
+    let transporte = leer("km") * 52 * leer("medio");
+
+    if (document.getElementById("medio").value === "0.16725") {
+      transporte = transporte / leer("ocupantes");
+    }
+
+    let total = electricidad + gas + transporte;
+
+    let mayor = "electricidad";
+    let consejo = "Apaga y desconecta lo que no uses, y usa focos LED.";
+    if (gas > electricidad && gas >= transporte) {
+      mayor = "gas";
+      consejo = "Cocina con las ollas tapadas y revisa que la llama sea azul.";
+    } else if (transporte > electricidad && transporte > gas) {
+      mayor = "transporte";
+      consejo = "Camina en trayectos cortos, usa bus o comparte el auto.";
+    }
+
+    document.getElementById("total").textContent = redondear(total) + " kg CO₂e al año";
+    document.getElementById("detalle").innerHTML =
+      "Electricidad: " + redondear(electricidad) + " kg<br>" +
+      "Gas: " + redondear(gas) + " kg<br>" +
+      "Transporte: " + redondear(transporte) + " kg";
+    document.getElementById("consejo").textContent =
+      total === 0 ? "Ingresa tus datos para ver un consejo." : "Tu mayor fuente es " + mayor + ". " + consejo;
+    document.getElementById("resultado").hidden = false;
+  });
+</script>
+</body>
+</html>
